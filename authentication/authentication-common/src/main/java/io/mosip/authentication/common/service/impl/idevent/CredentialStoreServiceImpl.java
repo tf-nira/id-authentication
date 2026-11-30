@@ -331,6 +331,8 @@ public class CredentialStoreServiceImpl implements CredentialStoreService {
 			if (dataShareUri != null) {
 				try {
 					Map<String, Object> additionalData = event.getData();
+					mosipLogger.info("Credential Store Event Additional Data: {}", additionalData);
+					mosipLogger.info("Credential Store Additional Data - ID_HASH: {}", additionalData.get("id_hash"));
 					String modulo = (String) additionalData.get(MODULO);
 					String salt = (String) additionalData.get(SALT);
 					String demoKeyIndex = (String) additionalData.get(DEMO_KEY_INDEX);

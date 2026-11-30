@@ -24,7 +24,7 @@ on:
       - tf_nira*
       - updatevid
       - impl/face_raw_image
-      - tf_nira_dev_satyam1
+      - tf_nira_dev_test
 
 jobs:
   build-maven-authentication:
