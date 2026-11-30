@@ -445,6 +445,13 @@ public class CredentialStoreServiceImpl implements CredentialStoreService {
 		
 		Map<String, Object> demoData = bioOrDemoData.get(false).stream()
 				.collect(Collectors.toMap(Entry::getKey, Entry::getValue));
+		// Safe: logs only the attribute names
+		mosipLogger.info(IdAuthCommonConstants.SESSION_ID, this.getClass().getName(), "splitDemoBioData",
+				"Demo data attribute keys: " + demoData.keySet());
+
+		// Temporary debugging only: logs the values too
+		mosipLogger.info(IdAuthCommonConstants.SESSION_ID, this.getClass().getName(), "splitDemoBioData",
+				"Demo data: " + demoData);
 		Map<String, Object> bioData = bioOrDemoData.get(true).stream()
 				.collect(Collectors.toMap(Entry::getKey, Entry::getValue));
 
