@@ -3,24 +3,17 @@ package io.mosip.authentication.common.service.util;
 import static io.mosip.authentication.core.constant.IdAuthCommonConstants.BDB_DEAULT_PROCESSED_LEVEL;
 import static io.mosip.authentication.core.constant.IdAuthConfigKeyConstants.IDA_BDB_PROCESSED_LEVEL;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.Map.Entry;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.mosip.kernel.biometrics.entities.BiometricRecord;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import io.mosip.authentication.common.service.authstats.AuthStatsHolder;
 import io.mosip.authentication.core.constant.IdAuthCommonConstants;
 import io.mosip.authentication.core.constant.IdAuthenticationErrorConstants;
 import io.mosip.authentication.core.exception.IdAuthenticationBusinessException;
@@ -67,15 +60,25 @@ public class BioMatcherUtil {
 	@Autowired
 	private BioAPIFactory bioApiFactory;
 	
-	/** Writes raw probe/gallery biometrics to bio-verify-*.json in java.io.tmpdir. Off by default: contains raw biometric data. */
-	@Value("${nira.logging.bio-verify-file.enabled:false}")
-	private boolean writeVerifyInputFile;
-
 	@Value("${" + IDA_BDB_PROCESSED_LEVEL + ":" + BDB_DEAULT_PROCESSED_LEVEL + "}")
 	private String bdbProcessedLevel;
 	
 	@Autowired
 	private CbeffUtil cbeffUtil;
+
+	/**
+	 * Debug aid for vendor follow-up. When enabled, the exact Bio SDK verify input,
+	 * which is raw biometric data, is written to {@link #debugDumpDir}. Keep it
+	 * disabled unless investigating an SDK issue.
+	 */
+	@Value("${ida.biosdk.debug.dump.enabled:false}")
+	private boolean debugDumpEnabled;
+
+	@Value("${ida.biosdk.debug.dump.dir:#{systemProperties['java.io.tmpdir']}/ida-biosdk-debug}")
+	private String debugDumpDir;
+
+	@Value("${ida.biosdk.debug.dump.retention.minutes:60}")
+	private long debugDumpRetentionMinutes;
 
 	/**
 	 * Match function.
@@ -113,69 +116,29 @@ public class BioMatcherUtil {
 							BiometricFunction.MATCH);
 					logger.debug(IdAuthCommonConstants.SESSION_ID, "IDA", "matchFunction", "bioProvider - " + bioProvider.getClass().getCanonicalName());
 					List<BIR> sample = reqBirByType.get(modality);
-					List<BIR> record = entityBirByType.get(modality);
+					// The gallery is already cleaned when it is built (IdInfoFetcherImpl); this is only a safety net.
+					List<BIR> record = BiometricGallerySanitizer.withBdb(entityBirByType.get(modality));
+					logger.debug(IdAuthCommonConstants.SESSION_ID, "IDA", "matchFunction",
+							"Modality: " + modality + ", sample count: " + (sample == null ? 0 : sample.size())
+									+ ", gallery count: " + record.size());
 					if(sample != null) {
 						logger.debug(IdAuthCommonConstants.SESSION_ID, "IDA", "matchFunction", "sample birs list is not null");
-						if(record != null) {
-							logger.debug(IdAuthCommonConstants.SESSION_ID, "IDA", "matchFunction", "record birs list is not null");
+						if(!record.isEmpty()) {
+							logger.debug(IdAuthCommonConstants.SESSION_ID, "IDA", "matchFunction", "record birs list is not empty");
 							Map<String, String> flags = new HashMap<>();
 							flags.put("uniqueRefID", UUID.randomUUID().toString());
 							flags.put("timestamp", DateUtils.getUTCCurrentDateTimeString());
-							BiometricRecord sampleRecord = new BiometricRecord();
-							sampleRecord.setSegments(sample);
-
-							BiometricRecord recordGallery = new BiometricRecord();
-							recordGallery.setSegments(record);
-
-							if (writeVerifyInputFile) {
-								Map<String, Object> payload = new LinkedHashMap<>();
-								payload.put("sample", sampleRecord);
-								payload.put("record", recordGallery);
-								payload.put("modality", modality);
-								payload.put("flags", flags);
-
-								ObjectMapper mapper = new ObjectMapper();
-
-								String json = mapper.writerWithDefaultPrettyPrinter()
-										.writeValueAsString(payload);
-								Path tempDir = Paths.get(System.getProperty("java.io.tmpdir"));
-
-								String uniqueRefId = flags.getOrDefault("uniqueRefID", UUID.randomUUID().toString());
-
-								Path filePath = tempDir.resolve(
-										"bio-verify-" + uniqueRefId + ".json");
-
-								Files.writeString(
-										filePath,
-										json,
-										StandardOpenOption.CREATE,
-										StandardOpenOption.TRUNCATE_EXISTING
-								);
-								logger.info("Verification input stored at {}", filePath);
+							if (debugDumpEnabled) {
+								BioSdkDebugDumper.dump(Paths.get(debugDumpDir), debugDumpRetentionMinutes, modality,
+										sample, record, flags);
 							}
-							long sdkStartNanos = System.nanoTime();
-							Throwable sdkError = null;
-							Boolean sdkResult = null;
-							try {
-								res =  bioProvider.verify(sample, record, modality, flags);
-								sdkResult = res;
-							} catch (RuntimeException e) {
-								sdkError = e;
-								throw e;
-							} finally {
-								// Auth statistics (nira.logging.auth-stats.enabled); no-op when disabled.
-								if (AuthStatsHolder.isActive()) {
-									AuthStatsHolder.recordBioCall(modality.name(), sample.size(), record.size(),
-											bdbBytes(sample), bdbBytes(record), sdkResult, sdkError,
-											(System.nanoTime() - sdkStartNanos) / 1_000_000L);
-								}
-							}
+							res =  bioProvider.verify(sample, record, modality, flags);
 							logger.debug(IdAuthCommonConstants.SESSION_ID, "IDA", "matchFunction", "match response : " + res + " for " + modality);
 							if(!res) {
 								break;
 							}
 						} else {
-							logger.debug(IdAuthCommonConstants.SESSION_ID, "IDA", "matchFunction", "record birs list is null");
+							logger.debug(IdAuthCommonConstants.SESSION_ID, "IDA", "matchFunction", "record birs list is empty");
 							throw new IdAuthenticationBusinessException(IdAuthenticationErrorConstants.BIOMETRIC_MISSING.getErrorCode(), 
 									String.format(IdAuthenticationErrorConstants.BIOMETRIC_MISSING.getErrorMessage(), modality));
 						}
@@ -186,26 +149,13 @@ public class BioMatcherUtil {
 					logger.error(IdAuthCommonConstants.SESSION_ID, "IDA", "matchFunction",
 							String.format("%s: %s", e.getClass().getSimpleName(), ExceptionUtils.getStackTrace(e)));
 					throw new IdAuthenticationBusinessException(IdAuthenticationErrorConstants.UNABLE_TO_PROCESS_BIO, e);
-				} catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-            }
+				}
+			}
 		}
 		
 		logger.debug(IdAuthCommonConstants.SESSION_ID, "IDA", "matchFunction", "Match Result: " + res);
 	
 		return res ? (double)  100 : (double) 0;
-	}
-
-	/** Total BDB size in bytes of the given BIRs; sizes only, no biometric data is read out. */
-	private static long bdbBytes(List<BIR> birs) {
-		long total = 0;
-		for (BIR bir : birs) {
-			if (bir != null && bir.getBdb() != null) {
-				total += bir.getBdb().length;
-			}
-		}
-		return total;
 	}
 
 	/**
@@ -251,9 +201,15 @@ public class BioMatcherUtil {
 	
 			for (Map.Entry<String, String> e : reqInfo.entrySet()) {
 				String key = e.getKey();
-				
+				String galleryCbeff = entityInfo.get(key);
+				if (galleryCbeff == null) {
+					// Nothing stored (or nothing usable) for this probe segment.
+					throw new IdAuthenticationBusinessException(
+							IdAuthenticationErrorConstants.BIOMETRIC_MISSING.getErrorCode(),
+							String.format(IdAuthenticationErrorConstants.BIOMETRIC_MISSING.getErrorMessage(), key));
+				}
 				reqInfoObj[index] = getBir(e.getValue(), getType(key, idMappings));
-				entityInfoObj[index] = getBirFromCbeff(entityInfo.get(key));
+				entityInfoObj[index] = getBirFromCbeff(galleryCbeff);
 				index++;
 			}
 		} else {
