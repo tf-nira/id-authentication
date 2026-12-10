@@ -78,8 +78,8 @@ public class IdentityCacheController {
 	 */
 	@PreAuthorize("hasAnyRole(@authorizedRoles.getPostverifyidentity())")
 	@GetMapping(path = "/cache/identity/{nin}", produces = MediaType.APPLICATION_JSON_VALUE)
-	@Operation(summary = "Retrieve Cached Identity", description = "Retrieves the decrypted demographic identity cached against the given NIN. No biometric data is required or returned.", tags = {
-			"identity-cache-controller" })
+	@Operation(summary = "Retrieve Cached Identity", description = "Retrieves decrypted demographic and biometric identity data cached against the given NIN.",
+			tags = {"identity-cache-controller"})
 	@ApiResponses(value = {
 				@ApiResponse(responseCode = "200", description = "Cached identity retrieved successfully"),
 				@ApiResponse(responseCode = "400", description = "Invalid NIN / Identity not available in cache", content = @Content(schema = @Schema(hidden = true))),

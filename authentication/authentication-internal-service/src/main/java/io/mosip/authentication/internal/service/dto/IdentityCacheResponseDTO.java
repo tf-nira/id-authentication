@@ -33,6 +33,9 @@ public class IdentityCacheResponseDTO implements Serializable {
 	/** The decrypted demographic attributes. */
 	private Map<String, Object> identity;
 
+    /** The decrypted biometric attributes. */
+    private Map<String, Object> biometrics;
+
 	/** The expiry timestamp of the cached record, if any. */
 	private LocalDateTime expiryTimestamp;
 
