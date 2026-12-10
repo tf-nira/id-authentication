@@ -20,7 +20,7 @@ on:
       - 1.*
       - develop
       - MOSIP*
-      - tf_nira_jd
+      - jagaPatch_preprod
       - tf_nira_preprod
 
 jobs:
