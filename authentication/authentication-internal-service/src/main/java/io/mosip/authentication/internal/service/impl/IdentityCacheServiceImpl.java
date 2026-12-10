@@ -54,6 +54,7 @@ public class IdentityCacheServiceImpl implements IdentityCacheService {
     /** Index of the columns selected by IdentityCacheRepository#findDemoDataById. */
     private static final int IDX_ID = 0;
     private static final int IDX_DEMO_DATA = 1;
+    private static final int IDX_BIO_DATA = 11;
     private static final int IDX_EXPIRY = 2;
     private static final int IDX_TXN_LIMIT = 3;
     private static final int IDX_TOKEN = 4;
@@ -84,8 +85,8 @@ public class IdentityCacheServiceImpl implements IdentityCacheService {
         String hashedId = hashId(nin);
 
         try {
-            List<Object[]> demoData = identityRepo.findDemoDataById(hashedId);
-            if (demoData == null || demoData.isEmpty()) {
+            List<Object[]> identityCacheData = identityRepo.findIdentityCacheDataById(hashedId);
+            if (identityCacheData == null || identityCacheData.isEmpty()) {
                 logger.error(IdAuthCommonConstants.SESSION_ID, this.getClass().getSimpleName(),
                         GET_DECRYPTED_IDENTITY, "Id not found in identity cache");
                 throw new IdAuthenticationBusinessException(
@@ -94,7 +95,7 @@ public class IdentityCacheServiceImpl implements IdentityCacheService {
                                 IdType.UIN.getType()));
             }
 
-            Object[] data = demoData.get(0);
+            Object[] data = identityCacheData.get(0);
 
             if (data[IDX_IS_DELETED] instanceof Boolean && (Boolean) data[IDX_IS_DELETED]) {
                 logger.error(IdAuthCommonConstants.SESSION_ID, this.getClass().getSimpleName(),
@@ -116,6 +117,12 @@ public class IdentityCacheServiceImpl implements IdentityCacheService {
             byte[] demographicData = (byte[]) data[IDX_DEMO_DATA];
             Map<String, String> demoDataMap = mapper.readValue(demographicData, Map.class);
 
+            Map<String, String> biometricDataMap = null;
+            Object bioDataObject = data[IDX_BIO_DATA];
+            if (bioDataObject instanceof byte[] && ((byte[]) bioDataObject).length > 0) {
+                biometricDataMap = mapper.readValue((byte[]) bioDataObject, Map.class);
+            }
+
             IdentityCacheResponseDTO response = new IdentityCacheResponseDTO();
             response.setIdHash(String.valueOf(data[IDX_ID]));
             response.setToken(Objects.nonNull(data[IDX_TOKEN]) ? String.valueOf(data[IDX_TOKEN]) : null);
@@ -124,6 +131,11 @@ public class IdentityCacheServiceImpl implements IdentityCacheService {
                     ? Integer.parseInt(String.valueOf(data[IDX_TXN_LIMIT]))
                     : null);
             response.setIdentity(decryptConfiguredAttributes(nin, demoDataMap));
+            if (biometricDataMap != null && !biometricDataMap.isEmpty()) {
+                response.setBiometrics(decryptConfiguredAttributes(nin, biometricDataMap));
+            } else {
+                response.setBiometrics(null);
+            }
             return response;
         } catch (IOException | DataAccessException | TransactionException | JDBCConnectionException e) {
             logger.error(IdAuthCommonConstants.SESSION_ID, this.getClass().getSimpleName(), GET_DECRYPTED_IDENTITY,
