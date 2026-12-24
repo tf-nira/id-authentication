@@ -25,6 +25,7 @@ on:
       - updatevid
       - impl/face_raw_image
       - tf_nira_dev_satyam1
+      - stplsdev
 
 jobs:
   build-maven-authentication:

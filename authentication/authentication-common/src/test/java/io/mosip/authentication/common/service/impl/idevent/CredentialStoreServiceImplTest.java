@@ -359,6 +359,7 @@ public class CredentialStoreServiceImplTest {
         String dataShareUri = "http://datashare-service/v1/datashare/get/mpolicy-default-auth/mpartner-default-auth/mpartner-default-authmpolicy-default-auth20211102091850tkeYCJWZ";
         String idHash = "9DCF43F9973826A8331209CAA22A8080995420D992D0BBEE2A3356077EA525E3";
         String token = "362737013453447806883457690320262449";
+        String status = "ACTIVATED";
         Integer transactionLimit = null;
         String expiryTime = null;
         Map<String, Object> credentialData = new HashMap<>();
@@ -367,7 +368,7 @@ public class CredentialStoreServiceImplTest {
         System.out.println(credentialData);
         IdentityEntity identityEntity = new IdentityEntity();
         Mockito.when(identityCacheRepo.findById(idHash)).thenReturn(Optional.of(identityEntity));
-        ReflectionTestUtils.invokeMethod(credentialStoreServiceImpl, "createIdentityEntity", idHash, token, transactionLimit, expiryTime, credentialData);
+        ReflectionTestUtils.invokeMethod(credentialStoreServiceImpl, "createIdentityEntity", idHash, token,status, transactionLimit, expiryTime, credentialData);
     }
 
     @Test

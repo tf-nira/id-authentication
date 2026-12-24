@@ -74,6 +74,9 @@ public class IdentityEntity {
 	@Column(name = "del_dtimes")
 	private LocalDateTime delDTimes;
 
+	@Column(name = "identity_status")
+	private String identityStatus;
+
 	/* (non-Javadoc)
 	 * @see java.lang.Object#hashCode()
 	 */
