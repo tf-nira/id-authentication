@@ -9,11 +9,8 @@ import static io.mosip.authentication.core.constant.IdAuthConfigKeyConstants.CRE
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.Map.Entry;
-import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.stream.Collectors;
 
 import javax.transaction.Transactional;
@@ -355,7 +352,8 @@ public class CredentialStoreServiceImpl implements CredentialStoreService {
 					Integer transactionLimit = (Integer) additionalData.get(TRANSACTION_LIMIT);
 					String expiryTime = (String) additionalData.get(EXPIRY_TIME);
 					String token = (String) additionalData.get(TOKEN);
-					String status = (String) additionalData.getOrDefault(STATUS, "ACTIVATED");
+					String status = Objects.requireNonNullElse(
+							(String) additionalData.get(STATUS), "ACTIVATED");
 					Map<String, Object> credentialData = dataShareManager.downloadObject(dataShareUri, Map.class, true);
 					return createIdentityEntity(idHash, token, status, transactionLimit, expiryTime, credentialData);
 
