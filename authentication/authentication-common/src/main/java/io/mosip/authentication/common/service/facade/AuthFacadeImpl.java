@@ -143,6 +143,8 @@ public class AuthFacadeImpl implements AuthFacade {
 	@Value("${" + IDA_DECEASED_ATTRIBUTE + ":declaredAsDeceased}")
 	private String deceasedAttribute;
 
+	@Value("${ida.idres.status.stoplisted:STOP_LISTED}")
+	private String stopListedStatus;
 	/*
 	 * (non-Javadoc)
 	 * 
@@ -188,8 +190,16 @@ public class AuthFacadeImpl implements AuthFacade {
 
 		String token = idService.getToken(idResDTO);
 
+		String identityStatus = idService.getIdentityStatus(idResDTO);
+
 		AuthResponseDTO authResponseDTO;
 		AuthResponseBuilder authResponseBuilder = AuthResponseBuilder.newInstance();
+		if (stopListedStatus.equalsIgnoreCase(identityStatus)) {
+			authResponseBuilder.addErrors(new AuthError(
+					IdAuthenticationErrorConstants.STOP_LISTED.getErrorCode(),
+					IdAuthenticationErrorConstants.STOP_LISTED.getErrorMessage()
+			));
+		}
 		Map<String, List<IdentityInfoDTO>> idInfo = null;
 		String authTokenId = null;
 		Boolean authTokenRequired = EnvUtil.getAuthTokenRequired();

@@ -57,6 +57,8 @@ public class IdServiceImpl implements IdService<AutnTxn> {
 
 	private static final String TOKEN = "TOKEN";
 
+	private static final String IDENTITY_STATUS = "IDENTITY_STATUS";
+
 	private static final String ID_HASH = "ID_HASH";
 
 	private static final String BIOMETRICS = "biometrics";
@@ -262,6 +264,7 @@ public class IdServiceImpl implements IdService<AutnTxn> {
 				entity.setExpiryTimestamp(Objects.nonNull(data[2]) ? LocalDateTime.parse(String.valueOf(data[2])) : null);
 				entity.setTransactionLimit(Objects.nonNull(data[3]) ? Integer.parseInt(String.valueOf(data[3])) : null);
 				entity.setToken(String.valueOf(data[4]));
+				entity.setIdentityStatus(String.valueOf(data[5]));
 			}
 
 			if (Objects.nonNull(entity.getExpiryTimestamp())
@@ -305,6 +308,7 @@ public class IdServiceImpl implements IdService<AutnTxn> {
 			}
 			responseMap.put(TOKEN, entity.getToken());
 			responseMap.put(ID_HASH, hashedId);
+			responseMap.put(IDENTITY_STATUS,entity.getIdentityStatus());
 			logger.info(IdAuthCommonConstants.SESSION_ID, this.getClass().getSimpleName(), "getIdentity",
 					"TOKEN in responseMap >> " + entity.getToken());
 			return responseMap;
@@ -411,6 +415,11 @@ public class IdServiceImpl implements IdService<AutnTxn> {
 	@Override
 	public String getToken(Map<String, Object> idResDTO) {
 		return (String) idResDTO.get(TOKEN);
+	}
+
+	@Override
+	public String getIdentityStatus(Map<String, Object> idResDTO) {
+		return (String) idResDTO.get(IDENTITY_STATUS);
 	}
 
 
