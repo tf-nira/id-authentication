@@ -26,6 +26,7 @@ CREATE TABLE ida.identity_cache(
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,
 	identity_expiry timestamp,
+	identity_status varchar(36) DEFAULT 'ACTIVATED'::character varying NULL,
 	CONSTRAINT pk_idcache_id PRIMARY KEY (id)
 
 );

@@ -216,6 +216,7 @@ public class AuthFacadeImplTest {
 		ReflectionTestUtils.setField(notificationService, "idTemplateManager", idTemplateManager);
 		ReflectionTestUtils.setField(notificationService, "notificationManager", notificationManager);
 		ReflectionTestUtils.setField(authFacadeImpl, "partnerService", partnerService);
+		ReflectionTestUtils.setField(authFacadeImpl, "stopListedStatus", "STOP_LISTED");
 
 		EnvUtil.setAuthTokenRequired(true);
 	}

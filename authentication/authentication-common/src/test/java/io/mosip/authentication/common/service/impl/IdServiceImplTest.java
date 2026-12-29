@@ -97,7 +97,7 @@ public class IdServiceImplTest {
 		Mockito.when(securityManager.hash(uin)).thenReturn("12");
 		Mockito.when(identityRepo.existsById("12")).thenReturn(true);
 		byte[] demographicData = {};
-		Object[] data = new Object[] { 1, demographicData, null, null, 1 };
+		Object[] data = new Object[] { 1, demographicData, null, null, 1 ,"ACTIVATED"};
 
 		Mockito.when(identityRepo.findDemoDataById("12")).thenReturn(Collections.singletonList(data));
 		idServiceImpl.getIdentity(uin, isBio, idType, filterAttributes);
@@ -147,7 +147,7 @@ public class IdServiceImplTest {
 		Mockito.when(securityManager.hash(uin)).thenReturn("12");
 		Mockito.when(identityRepo.existsById("12")).thenReturn(true);
 		byte[] demographicData = {};
-		Object[] data = new Object[] { 1, demographicData, "2018-12-30T19:34:50.63", 1, 1 };
+		Object[] data = new Object[] { 1, demographicData, "2018-12-30T19:34:50.63", 1, 1 ,"ACTIVATED"};
 
 		System.out.println("time=" + LocalDateTime.parse(String.valueOf(data[2])));
 		Mockito.when(identityRepo.findDemoDataById("12")).thenReturn(Collections.singletonList(data));
@@ -191,7 +191,7 @@ public class IdServiceImplTest {
 		Mockito.when(securityManager.hash(uin)).thenReturn("12");
 		Mockito.when(identityRepo.existsById("12")).thenReturn(true);
 		byte[] demographicData = {};
-		Object[] data = new Object[] { 1, demographicData, "2018-12-30T19:34:50.63", 1, 1 };
+		Object[] data = new Object[] { 1, demographicData, "2018-12-30T19:34:50.63", 1, 1,"ACTIVATED" };
 
 		System.out.println("time=" + LocalDateTime.parse(String.valueOf(data[2])));
 		Mockito.when(identityRepo.findDemoDataById("12")).thenReturn(Collections.singletonList(data));

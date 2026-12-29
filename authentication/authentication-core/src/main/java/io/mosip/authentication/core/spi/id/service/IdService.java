@@ -77,6 +77,14 @@ public interface IdService<T> {
 	String getToken(Map<String, Object> idResDTO);
 
 	/**
+	 * Gets the identityStatus .
+	 *
+	 * @param idResDTO the id res DTO
+	 * @return the identityStatus
+	 */
+	String getIdentityStatus(Map<String, Object> idResDTO);
+
+	/**
 	 * Gets the IdHash.
 	 *
 	 * @param idResDTO the id res DTO

@@ -80,6 +80,9 @@ public class CredentialStoreServiceImpl implements CredentialStoreService {
 	/** The Constant TOKEN. */
 	private static final String TOKEN = "TOKEN";
 
+	/** The Constant TOKEN. */
+	private static final String STATUS = "uinStatus";
+
 	/** The Constant EXPIRY_TIME. */
 	private static final String EXPIRY_TIME = "expiry_timestamp";
 
@@ -352,8 +355,9 @@ public class CredentialStoreServiceImpl implements CredentialStoreService {
 					Integer transactionLimit = (Integer) additionalData.get(TRANSACTION_LIMIT);
 					String expiryTime = (String) additionalData.get(EXPIRY_TIME);
 					String token = (String) additionalData.get(TOKEN);
+					String status = (String) additionalData.getOrDefault(STATUS, "ACTIVATED");
 					Map<String, Object> credentialData = dataShareManager.downloadObject(dataShareUri, Map.class, true);
-					return createIdentityEntity(idHash, token, transactionLimit, expiryTime, credentialData);
+					return createIdentityEntity(idHash, token, status, transactionLimit, expiryTime, credentialData);
 
 				} catch (RestServiceException | IDDataValidationException e) {
 					throw new IdAuthenticationBusinessException(IdAuthenticationErrorConstants.UNABLE_TO_PROCESS, e);
@@ -386,7 +390,7 @@ public class CredentialStoreServiceImpl implements CredentialStoreService {
 	 *                                           exception
 	 */
 	@SuppressWarnings("unchecked")
-	private IdentityEntity createIdentityEntity(String idHash, String token, Integer transactionLimit,
+	private IdentityEntity createIdentityEntity(String idHash, String token, String status, Integer transactionLimit,
 			String expiryTime, Map<String, Object> credentialData) throws IdAuthenticationBusinessException {
 		Map<String, Object>[] demoBioData = splitDemoBioData(
 				(Map<String, Object>) credentialData.get(IdAuthCommonConstants.CREDENTIAL_SUBJECT));
@@ -413,6 +417,7 @@ public class CredentialStoreServiceImpl implements CredentialStoreService {
 
 			identityEntity.setDemographicData(demoBytes);
 			identityEntity.setBiometricData(bioBytes);
+			identityEntity.setIdentityStatus(status);
 			return identityEntity;
 		} catch (ClassCastException | JsonProcessingException e) {
 			throw new IdAuthenticationBusinessException(IdAuthenticationErrorConstants.UNABLE_TO_PROCESS, e);
